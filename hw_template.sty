@@ -1,0 +1,220 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{hw_template}
+
+\RequirePackage{packages}
+\RequirePackage{hw_environments}
+
+% Defaults for this template (a document can override them after \usepackage{hw_template})
+\geometry{
+    top=0.75in,
+    inner=1in,
+    outer=1in,
+    bottom=0.75in,
+    headheight=3ex,
+    headsep=2ex,
+}
+
+% Bold enumerate environments, uses alphabet labels instead of numbers
+% A reference to an item is its label in bold, even when a list sets its own label=
+\NewDocumentCommand{\hw@boldref}{}{%
+    \csletcs{hw@old\@enumctr}{the\@enumctr}%
+    \csedef{the\@enumctr}{\noexpand\textbf{\noexpand\csuse{hw@old\@enumctr}}}%
+}
+\setlist[enumerate]{font=\bfseries, label=(\alph*), first=\hw@boldref}
+\pagenumbering{gobble} % Leaves pages unnumbered
+\autonumberfalse % Keeps problem, question, and exercise unnumbered
+\solutioncolor{blue} % Default body color for solutions
+
+% Custom commands
+\RenewExpandableDocumentCommand{\thealgorithm}{}{} % Leaves algorithms unnumbered
+\NewDocumentCommand{\indep}{}{\perp \!\!\! \perp} % Independent symbol
+\NewDocumentCommand{\noindep}{}{\not\!\perp\!\!\!\perp} % Not independent symbol
+\NewDocumentCommand{\bigO}{m}{\mathcal{O}\!\left(#1\right)} % Big-O notation
+\NewDocumentCommand{\argmax}{}{\operatorname*{arg\,max}} % Like \max: subscript goes underneath in display style
+\NewDocumentCommand{\argmin}{}{\operatorname*{arg\,min}} % Like \min
+\RenewDocumentCommand{\tilde}{m}{\accentset{\sim}{#1}} % Tilde drawn as a \sim accent
+
+\DeclareDocumentCommand{\Z}{}{\mathbb{Z}} % Integers
+\DeclareDocumentCommand{\R}{}{\mathbb{R}} % Real numbers
+\DeclareDocumentCommand{\N}{}{\mathbb{N}} % Natural numbers
+\DeclareDocumentCommand{\C}{}{\mathbb{C}} % Complex numbers
+\DeclareDocumentCommand{\Q}{}{\mathbb{Q}} % Rational numbers
+\NewDocumentCommand{\Nz}{}{\mathbb{N}_0} % Natural numbers including 0
+\NewDocumentCommand{\Np}{}{\mathbb{N}^+} % Positive integers
+% Distributions: the index goes in a subscript, \normal_n{\mu}{\sigma^2} or \normal[n]{\mu}{\sigma^2}
+% The _n form wins if both are given, so neither spelling can cause a double subscript
+\DeclareDocumentCommand{\normal}{e{_} o m m}{%
+    \mathcal{N}\IfValueTF{#1}{_{#1}}{\IfValueT{#2}{_{#2}}}\!\left(#3,\, #4\right)}
+\DeclareDocumentCommand{\exponential}{e{_} o m}{%
+    \operatorname{Exp}\IfValueTF{#1}{_{#1}}{\IfValueT{#2}{_{#2}}}\!\left(#3\right)}
+\DeclareDocumentCommand{\unif}{e{_} o m m}{%
+    \operatorname{Uniform}\IfValueTF{#1}{_{#1}}{\IfValueT{#2}{_{#2}}}\!\left(#3,\, #4\right)}
+% \partderiv[n]{f}{x} is the nth partial of f with respect to x
+% A \frac in display style, a slash in every smaller style; \partderiv* forces the \frac
+% A compound numerator needs its own fence: \partderiv{\parens{f+g}}{x}
+\NewDocumentCommand{\partderiv}{s o m m}{%
+    \IfNoValueTF{#2}
+    {\hw@partderiv{#1}{}{#3}{#4}}
+    {\hw@partderiv{#1}{^{#2}}{#3}{#4}}}
+\NewDocumentCommand{\hw@partderiv}{m m m m}{%
+    \IfBooleanTF{#1}
+    {\hw@partderivfrac{#2}{#3}{#4}}
+    {\mathchoice
+        {\hw@partderivfrac{#2}{#3}{#4}}
+        {\hw@partderivslash{#2}{#3}{#4}}
+        {\hw@partderivslash{#2}{#3}{#4}}
+        {\hw@partderivslash{#2}{#3}{#4}}}}
+\NewDocumentCommand{\hw@partderivfrac}{m m m}{\frac{\partial#1 #2}{\partial #3#1}}
+\NewDocumentCommand{\hw@partderivslash}{m m m}{\partial#1 #2/\partial #3#1}
+% \deriv{x} is d/dx, \deriv{f}{x} is df/dx, \deriv[n]{...} raises both to n
+% A \frac in display style, a slash in every smaller style; \deriv* forces the \frac
+% A compound numerator needs its own fence: \deriv{\parens{f+g}}{x}
+\NewDocumentCommand{\deriv}{s o m}{%
+    \IfNoValueTF{#2}
+    {\@ifnextchar\bgroup{\hw@deriv{#1}{}{#3}}{\hw@deriv{#1}{}{}{#3}}}
+    {\@ifnextchar\bgroup{\hw@deriv{#1}{^{#2}}{#3}}{\hw@deriv{#1}{^{#2}}{}{#3}}}}
+\NewDocumentCommand{\hw@deriv}{m m m m}{%
+    \IfBooleanTF{#1}
+    {\hw@derivfrac{#2}{#3}{#4}}
+    {\mathchoice
+        {\hw@derivfrac{#2}{#3}{#4}}
+        {\hw@derivslash{#2}{#3}{#4}}
+        {\hw@derivslash{#2}{#3}{#4}}
+        {\hw@derivslash{#2}{#3}{#4}}}}
+\NewDocumentCommand{\hw@derivfrac}{m m m}{\frac{d#1#2}{d#3#1}}
+\NewDocumentCommand{\hw@derivslash}{m m m}{d#1#2/d#3#1}
+% \evalat{f(x)}_{x=0}^{y}: evaluation bar, scripts come after the argument
+% The bar is a built-in \vert delimiter, one size bigger than the one that fits the content,
+% or two sizes bigger when the content fits the smallest size (that first step is tiny)
+% \evalat[\Big]{f(x)}_{x=0}: the optional argument (\big, \Big, \bigg, \Bigg) forces the bar size
+\NewDocumentCommand{\evalat}{o m e{^_}}{%
+    \mathchoice
+    {\hw@evalatbar\displaystyle{#1}{#2}{#3}{#4}}
+    {\hw@evalatbar\textstyle{#1}{#2}{#3}{#4}}
+    {\hw@evalatbar\scriptstyle{#1}{#2}{#3}{#4}}
+    {\hw@evalatbar\scriptscriptstyle{#1}{#2}{#3}{#4}}}
+% Puts the smallest built-in \vert of size at least \@tempdimb (in style #1, centered on the axis) in \@tempboxa
+\NewDocumentCommand{\hw@evalatvert}{m}{%
+    \setbox\@tempboxa\hbox{$\m@th#1\delimiterfactor1000 \delimitershortfall\z@ \nulldelimiterspace\z@
+            \left.\vrule width\z@ height\dimexpr\@tempdimb/2+\ht\tw@\relax depth\dimexpr\@tempdimb/2-\ht\tw@\relax\right\vert$}}
+% #1 style, #2 forced size (or nothing), #3 content, #4 superscript, #5 subscript
+\NewDocumentCommand{\hw@evalatbar}{m m m m m}{%
+    \IfNoValueT{#2}{%
+        \setbox\z@\hbox{$\m@th#1\left.#3\right.$}%
+        \setbox\tw@\hbox{$\m@th#1\vcenter{}$}% its height is the axis height
+        \@tempdima\dimexpr\ht\z@-\ht\tw@\relax
+        \@tempdimb\dimexpr\dp\z@+\ht\tw@\relax
+        \ifdim\@tempdimb>\@tempdima \@tempdima\@tempdimb \fi % distance from the axis to the content
+        \@tempdimb\dimexpr\@tempdima/500*\delimiterfactor\relax
+        \@tempdimc\dimexpr2\@tempdima-\delimitershortfall\relax
+        \ifdim\@tempdimc>\@tempdimb \@tempdimb\@tempdimc \fi % size that \left...\right would ask for
+        \@tempdima\@tempdimb
+        \@tempdimb\z@ \hw@evalatvert{#1}% the smallest delimiter
+        \@tempdimc\dimexpr\ht\@tempboxa+\dp\@tempboxa\relax
+        \@tempdimb\@tempdima \hw@evalatvert{#1}% the delimiter TeX would pick
+        \ifdim\dimexpr\ht\@tempboxa+\dp\@tempboxa\relax<\dimexpr\@tempdimc+.01pt\relax
+            \@tempdimb\dimexpr\ht\@tempboxa+\dp\@tempboxa+.01pt\relax
+            \hw@evalatvert{#1}% it is the smallest one, so skip the tiny first step up
+        \fi
+        \@tempdimb\dimexpr\ht\@tempboxa+\dp\@tempboxa+.01pt\relax
+        \hw@evalatvert{#1}% the next bigger one
+    }%
+    \mathinner{\left.#3\right.\kern-\nulldelimiterspace
+        \mathclose{\IfNoValueTF{#2}{\box\@tempboxa}{#2\vert}}}%
+    \IfNoValueF{#4}{^{#4}}\IfNoValueF{#5}{_{#5}}}
+% Operators whose argument gets an auto-sized fence, each with its own default delimiter
+% \var{X} is Var[X], \expect^2{X} is E^2[X], \max_{i}{x_i} is max_i {x_i}, \exp{-\lambda t} is exp{-lambda t}
+% One [..] overrides the delimiter, a second fixes its size: \var[(]{X}, \var[(][\big]{X}
+% Without a braced argument only the operator is set, so \max_{i} x_i and \exp(x) still work
+% \operatorname* keeps the limits behavior of \det, \max, and \min in display style
+\NewDocumentCommand{\E}{}{\operatorname{\mathbb{E}}}
+\ExplSyntaxOn
+\cs_new:Npn \hw@pickdelim #1
+{
+\str_case:nnF {#1}
+{
+{ }         { \brackets }
+{ [ }       { \brackets }
+{ ( }       { \parens }
+{ \{ }      { \braces }
+{ < }       { \angles }
+{ \langle } { \angles }
+}
+{#1}
+}
+\ExplSyntaxOff
+\NewDocumentCommand{\hw@statarg}{m m m m}{%
+    #1%
+    \IfNoValueTF{#3}
+    {\hw@pickdelim{#2}{#4}}
+    {\hw@pickdelim{#2}[#3]{#4}}%
+}
+\NewDocumentCommand{\hw@scripts}{m m m}{#1\IfNoValueF{#2}{^{#2}}\IfNoValueF{#3}{_{#3}}}
+% #1 operator, #2 its default delimiter, #3/#4 scripts, #5 delimiter override, #6 forced size
+\NewDocumentCommand{\hw@stat}{m m e{^_} o o}{%
+    \@ifnextchar\bgroup
+    {\IfNoValueTF{#5}
+        {\hw@statarg{\hw@scripts{#1}{#3}{#4}}{#2}{#6}}
+        {\hw@statarg{\hw@scripts{#1}{#3}{#4}}{#5}{#6}}}
+    {\hw@scripts{#1}{#3}{#4}}%
+}
+\NewDocumentCommand{\expect}{}{\hw@stat{\E}{[}}
+\NewDocumentCommand{\var}{}{\hw@stat{\operatorname{Var}}{[}}
+\NewDocumentCommand{\cov}{}{\hw@stat{\operatorname{Cov}}{[}}
+\NewDocumentCommand{\corr}{}{\hw@stat{\operatorname{Corr}}{[}}
+\NewDocumentCommand{\adj}{}{\hw@stat{\operatorname{adj}}{(}}
+\RenewDocumentCommand{\exp}{}{\hw@stat{\operatorname{exp}}{\{}}
+\RenewDocumentCommand{\det}{}{\hw@stat{\operatorname*{det}}{(}}
+\RenewDocumentCommand{\max}{}{\hw@stat{\operatorname*{max}}{\{}}
+\RenewDocumentCommand{\min}{}{\hw@stat{\operatorname*{min}}{\{}}
+
+% Paired delimiters that resize on their own: \parens{x} works like \parens*{x}
+% \parens[\big]{x} still gives a fixed size, and \parens*{x} still works
+% Inside them \mid resizes too, like \;\middle\vert\;
+\NewDocumentCommand{\hw@autosize}{m m}{\def\mid{\;\middle\vert\;}#1*{#2}}
+\NewDocumentCommand{\hw@auto}{m m}{%
+    \NewDocumentCommand{#2}{s o m}{%
+        \begingroup
+        \IfBooleanTF{##1}
+        {\hw@autosize{#1}{##3}}
+        {\IfNoValueTF{##2}
+            {\hw@autosize{#1}{##3}}
+            {\def\mid{\;##2\vert\;}#1[##2]{##3}}}%
+        \endgroup
+    }%
+}
+\NewDocumentCommand{\DeclareAutoDelimiter}{m m m}{%
+    \expandafter\DeclarePairedDelimiter\csname hw@paired@\expandafter\@gobble\string#1\endcsname{#2}{#3}%
+    \expandafter\hw@auto\csname hw@paired@\expandafter\@gobble\string#1\endcsname#1%
+}
+
+\DeclareAutoDelimiter\parens{(}{)}
+\DeclareAutoDelimiter\brackets{\lbrack}{\rbrack}
+\DeclareAutoDelimiter\braces{\lbrace}{\rbrace}
+\DeclareAutoDelimiter\angles{\langle}{\rangle}
+\DeclareAutoDelimiter\abs{\lvert}{\rvert}
+\DeclareAutoDelimiter\norm{\lVert}{\rVert}
+\DeclareAutoDelimiter\floor{\lfloor}{\rfloor}
+\DeclareAutoDelimiter\ceil{\lceil}{\rceil}
+
+% Tikz settings
+\tikzset{
+    -Latex,auto,node distance =1.5 cm and 1 cm,semithick,
+    state/.style ={ellipse, draw, minimum width = 0.7 cm},
+    point/.style = {circle, draw, inner sep=0.04cm,fill,node contents={}},
+    bidirected/.style={Latex-Latex,dashed},
+    el/.style = {inner sep=2pt, align=left, sloped}
+}
+
+\definecolor{code_bg}{RGB}{240,240,240}
+
+% Sets minted code block style
+\setminted{
+    style=tango,
+    autogobble,
+    bgcolor=code_bg,
+    frame=lines,
+    framesep=2mm,
+    baselinestretch=1.2,
+    breaklines
+}

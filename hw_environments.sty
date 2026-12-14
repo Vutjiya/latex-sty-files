@@ -1,0 +1,217 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{hw_environments}
+
+\RequirePackage{packages}
+
+\newif\ifautonumber
+\newcounter{problem}
+\newcounter{question}
+\newcounter{exercise}
+\NewDocumentCommand{\solutioncolor}{m}{\def\env@defcolor{#1}}
+\def\env@defcolor{}
+
+% Number of the last problem, question or exercise (solutions match it)
+\def\env@last{}
+
+% Number and kind ("Problem", "Claim", ...) of the environment being opened, for \label and \ref.
+% Set while the label is typeset (inside a box), so they are set globally.
+\def\env@lab{}
+\def\env@type{}
+
+% Names that \autoref uses for the environments.
+\ProvideExpandableDocumentCommand{\Problemautorefname}{}{Problem}
+\ProvideExpandableDocumentCommand{\Questionautorefname}{}{Question}
+\ProvideExpandableDocumentCommand{\Exerciseautorefname}{}{Exercise}
+\ProvideExpandableDocumentCommand{\Solutionautorefname}{}{Solution}
+\ProvideExpandableDocumentCommand{\Claimautorefname}{}{Claim}
+
+% Makes \label work inside the environment.
+%   \ref prints the number shown in the label, whether automatic or given.
+%   With hyperref, \ref and \autoref also link to this spot.
+% An environment without a number gets an empty \ref (hyperref warns about the empty link)
+% instead of silently printing the number of the enclosing section.
+\NewDocumentCommand{\env@anchor}{}{%
+    \let\@currentlabel\env@lab
+    \ifdefined\Hy@MakeCurrentHrefAuto
+        \Hy@MakeCurrentHrefAuto{\env@type}%
+        \Hy@raisedlink{\hyper@anchorstart{\@currentHref}\hyper@anchorend}%
+    \fi
+}
+
+% True if a single bracket argument counts as a number
+\newif\ifenv@numeric
+
+% Sets \ifenv@numeric to true if the string starts with a digit.
+\def\env@check#1#2\@nil{%
+    \env@numericfalse
+    \ifnum`#1>47 \ifnum`#1<58 \env@numerictrue\fi\fi}
+
+% Sets \ifenv@numeric to false if the string contains a space.
+\def\env@space#1 #2\@nil{\ifx\relax#2\else\env@numericfalse\fi}
+
+% Number providers: set \env@n.
+% #1 = mode (0: the number was given, 1: not given, so automatic), #2 = the given number
+%   \env@step{counter}: steps the counter and remembers the number
+%   \env@match:         repeats the last number
+%   \env@none:          never numbers automatically
+\NewDocumentCommand{\env@step}{m m m}{%
+    \ifcase#2
+        \def\env@n{#3}%
+    \or
+        \ifautonumber
+            \stepcounter{#1}\xdef\env@n{\csname the#1\endcsname}%
+        \else
+            \def\env@n{}%
+        \fi
+    \fi
+    \global\let\env@last\env@n}
+\NewDocumentCommand{\env@match}{m m}{%
+    \ifcase#1
+        \def\env@n{#2}%
+    \or
+        \ifautonumber \let\env@n\env@last \else \def\env@n{}\fi
+    \fi}
+\NewDocumentCommand{\env@none}{m m}{%
+    \ifcase#1 \def\env@n{#2}\or \def\env@n{}\fi}
+
+% Prints the bold label: "Word.", "Word 1.", "Word: Title" or "Word 1: Title".
+% #1 = number, #2 = word, #3 = title (empty = left out)
+\NewDocumentCommand{\env@print}{m m m}{%
+    \textbf{#2\IfBlankF{#1}{ #1}\IfBlankTF{#3}{.}{: #3}}%
+}
+
+% Gets the number from the provider, then prints the label.
+% #1 = provider, #2 = word, #3 = mode, #4 = given number, #5 = title
+\NewDocumentCommand{\env@finish}{m m m m m}{%
+    #1{#3}{#4}%
+    \global\let\env@lab\env@n
+    \gdef\env@type{#2}%
+    \expandafter\env@print\expandafter{\env@n}{#2}{#5}%
+}
+
+% Labels a single bracket argument.
+% A number if it starts with a digit and has no space, otherwise a title.
+% #1 = provider, #2 = word, #3 = the argument
+\NewDocumentCommand{\env@single}{m m m}{%
+    \IfNoValueTF{#3}{\env@finish{#1}{#2}{1}{}{}}{%
+        \IfBlankTF{#3}{\env@finish{#1}{#2}{0}{}{}}{%
+            \expandafter\env@check\detokenize{#3}X\@nil
+            \ifenv@numeric
+                \expandafter\env@space\detokenize{#3} \relax\@nil
+            \fi
+            \ifenv@numeric
+                \env@finish{#1}{#2}{0}{#3}{}%
+            \else
+                \env@finish{#1}{#2}{1}{}{#3}%
+            \fi}}%
+}
+
+% Builds the label from the two bracket arguments.
+%   Second bracket given (even empty): #3 is the number, #4 is the title.
+%   Second bracket missing: \env@single decides.
+% #1 = provider, #2 = word, #3 = first bracket, #4 = second bracket
+\NewDocumentCommand{\env@label}{m m m m}{%
+    \IfNoValueTF{#4}{\env@single{#1}{#2}{#3}}{%
+        \IfNoValueTF{#3}{\env@finish{#1}{#2}{1}{}{#4}}{\env@finish{#1}{#2}{0}{#3}{#4}}}%
+}
+
+% Gap between the label and the body: \medskip, unless parskip is loaded (it supplies the gap).
+% Checked at \begin{document}, so it works wherever parskip is loaded in the preamble.
+\NewDocumentCommand{\env@gap}{}{\medskip}
+\AtBeginDocument{\@ifundefined{ver@parskip.sty}{}{\RenewDocumentCommand{\env@gap}{}{}}}
+
+% Checks the environment that starts the body.
+% A list gets the gap (so it matches text); any other environment gets nothing.
+% #1 = \begin, #2 = environment name
+\NewDocumentCommand{\env@peek}{m m}{%
+    \in@{,#2,}{,enumerate,itemize,description,}%
+    \ifin@ \env@gap\@nobreaktrue \fi
+    \ignorespaces #1{#2}%
+}
+
+% Starts the list, prints the label, then handles the start of the body.
+%   Body starts with \begin: \env@peek decides (no \noindent).
+%   Body starts with text:   \env@gap\noindent.
+% #1 = label, #2 = color for the body (empty = none, -NoValue- = the \solutioncolor default)
+\NewDocumentCommand{\env@open}{m m}{%
+    \begin{trivlist}
+    \item[\hskip \labelsep #1]\leavevmode\env@anchor\hfill\par
+    \IfNoValueTF{#2}
+    {\ifx\env@defcolor\@empty\else\color{\env@defcolor}\fi}
+    {\IfBlankF{#2}{\color{#2}}}%
+    \@ifnextchar\begin{\env@peek}{\env@gap\noindent\ignorespaces}%
+}
+
+% Opens an environment with a computed label.
+% #1 = provider, #2 = word, #3 = first bracket, #4 = second bracket, #5 = color
+\NewDocumentCommand{\env@begin}{m m m m m}{\env@open{\env@label{#1}{#2}{#3}{#4}}{#5}}
+
+% Problem environment
+\NewDocumentEnvironment{problem}{o o}{%
+    \env@begin{\env@step{problem}}{Problem}{#1}{#2}{}%
+}{%
+    \end{trivlist}%
+}
+
+% Problem* environment: never numbered, optional [title]
+\NewDocumentEnvironment{problem*}{o}{%
+    \env@begin{\env@step{problem}}{Problem}{}{#1}{}%
+}{%
+    \end{trivlist}%
+}
+
+% Question environment
+\NewDocumentEnvironment{question}{o o}{%
+    \env@begin{\env@step{question}}{Question}{#1}{#2}{}%
+}{%
+    \end{trivlist}%
+}
+
+% Question* environment: never numbered, optional [title]
+\NewDocumentEnvironment{question*}{o}{%
+    \env@begin{\env@step{question}}{Question}{}{#1}{}%
+}{%
+    \end{trivlist}%
+}
+
+% Exercise environment
+\NewDocumentEnvironment{exercise}{o o}{%
+    \env@begin{\env@step{exercise}}{Exercise}{#1}{#2}{}%
+}{%
+    \end{trivlist}%
+}
+
+% Exercise* environment: never numbered, optional [title]
+\NewDocumentEnvironment{exercise*}{o}{%
+    \env@begin{\env@step{exercise}}{Exercise}{}{#1}{}%
+}{%
+    \end{trivlist}%
+}
+
+% Solution environment: [number][title]<color>
+\NewDocumentEnvironment{solution}{o o d<>}{%
+    \env@begin{\env@match}{Solution}{#1}{#2}{#3}%
+}{%
+    \end{trivlist}%
+}
+
+% Solution* environment: never numbered, optional [title]<color>
+\NewDocumentEnvironment{solution*}{o d<>}{%
+    \env@begin{\env@match}{Solution}{}{#1}{#2}%
+}{%
+    \end{trivlist}%
+}
+
+% Claim environment
+\NewDocumentEnvironment{claim}{o o}{%
+    \env@begin{\env@none}{Claim}{#1}{#2}{}%
+}{%
+    \end{trivlist}%
+}
+
+% Claim* environment: same as claim (claims are never auto-numbered), optional [title]
+\NewDocumentEnvironment{claim*}{o}{%
+    \env@begin{\env@none}{Claim}{}{#1}{}%
+}{%
+    \end{trivlist}%
+}

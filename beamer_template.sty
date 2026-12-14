@@ -1,0 +1,118 @@
+% Theme with no navigation bars 
+\usetheme{Madrid}
+
+% UMass Amherst themed colors 
+\definecolor{UMassAmherst}{RGB}{136, 28, 28}
+\definecolor{UMassRed}{RGB}{254, 59, 31}
+\definecolor{UMassOrange}{RGB}{255, 158, 27}
+\definecolor{UMassNavy}{RGB}{0, 37, 84}
+\definecolor{UMassCyan}{RGB}{0, 174, 199}
+\definecolor{UMassPurple}{RGB}{97, 94, 155}
+\definecolor{UMassPine}{RGB}{68, 105, 61}
+\definecolor{UMassGreen}{RGB}{107, 165, 57}
+\definecolor{UMassLime}{RGB}{196, 214, 0}
+\definecolor{UMassBlack}{RGB}{33, 39, 33}
+\definecolor{UMassTan}{RGB}{203, 96, 21}
+\definecolor{UMassYellow}{RGB}{255, 199, 44}
+\definecolor{UMassAgua}{RGB}{134, 200, 188}
+\definecolor{UMassKabul}{RGB}{94, 75, 60}
+
+% Set color theme to UMass 
+\usecolortheme[named=UMassAmherst]{structure}
+
+% Sets regular tex to be UMass black
+\setbeamercolor{normal text}{fg=UMassBlack}
+
+% Sets sections in table of contents to be squares
+\setbeamertemplate{sections/subsections in toc}[square]
+
+% Sets color of alert blocks to UMass red
+\setbeamercolor{block title alerted}{fg=white, bg=UMassRed}
+
+% Sets color of example blocks to UMass navy
+\setbeamercolor{block title example}{fg=white, bg=UMassNavy}
+
+% Sets color of \alert command
+\setbeamercolor{alerted text}{fg=UMassRed}
+
+% Removes shadow from title block
+% \setbeamertemplate{title page}[default][rounded=true]
+
+% Removes shadow from block environments
+% \setbeamertemplate{blocks}[rounded]
+
+% Sets unordered lists to default (triangles)
+\setbeamertemplate{itemize items}[default]
+
+% Sets ordered lists to default (#.)
+\setbeamertemplate{enumerate items}[default]
+
+% Sets ordered lists to circles
+\setbeamertemplate{enumerate items}[circle]
+
+% Suppresses all navigation symbols on bottom right
+\setbeamertemplate{navigation symbols}{}
+
+% Removes footline (bottom bar)
+% \setbeamertemplate{footline}{}
+
+% Removes slide numbering on bottom right
+\setbeamertemplate{page number in head/foot}{}
+
+% Sets unorder list color to navy blue 
+% \setbeamercolor{itemize item}{fg=UMassNavy}
+% \setbeamercolor{itemize subitem}{fg=UMassNavy}
+% \setbeamercolor{itemize subsubitem}{fg=UMassNavy}
+
+% Sets order list color to navy blue 
+% \setbeamercolor{enumerate item}{fg=UMassNavy}
+% \setbeamercolor{enumerate subitem}{fg=UMassNavy}
+% \setbeamercolor{enumerate subsubitem}{fg=UMassNavy}
+
+% Makes math appear the same as the regular LaTeX articles
+\usefonttheme[onlymath]{serif}
+
+% Minted code style
+\usemintedstyle{tango}
+
+\definecolor{code_bg}{RGB}{240,240,240}
+
+% Sets minted code block style
+\setminted{autogobble, bgcolor=code_bg}
+
+% Theorem environment setup
+\theoremstyle{definition}
+\newtheorem*{dfn*}{Definition}
+\newtheorem{dfn}{Definition}[section]
+
+\newtheorem*{rmk*}{Remark}
+\newtheorem{rmk}{Remark}[section]
+
+\newtheorem*{obv*}{Observation}
+\newtheorem{obv}{Observation}[section]
+
+\newtheorem*{clm*}{Claim}
+\newtheorem{clm}{Claim}[section]
+
+\newtheorem*{ex*}{Example}
+\newtheorem{ex}{Example}[section]
+\renewcommand{\theex}{\arabic{section}.\arabic{subsection}.\arabic{ex}}
+
+\newtheorem*{exc*}{Exercise}
+\newtheorem{exc}{Exercise}[section]
+
+\theoremstyle{plain}
+\newtheorem*{thm*}{Theorem}
+\newtheorem{thm}{Theorem}[section]
+
+\newtheorem*{cor*}{Corollary}
+\newtheorem{cor}{Corollary}[section]
+
+\newtheorem*{cnj*}{Conjecture}
+\newtheorem{cnj}{Conjecture}[section]
+
+\newtheorem*{lem*}{Lemma}
+\newtheorem{lem}{Lemma}[section]
+
+\newtheorem*{prp*}{Proposition}
+\newtheorem{prp}{Proposition}[section]
